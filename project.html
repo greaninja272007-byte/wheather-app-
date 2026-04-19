@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Atmosphere | BCA Web Project</title>
+    <style>
+        /* Modern Reset */
+        * {
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', sans-serif;
+            box-sizing: border-box;
+        }
+
+        body {
+            /* NEW ATMOSPHERIC BACKGROUND */
+            background: linear-gradient(rgba(0,0,0,0.3), rgba(0,0,0,0.3)), 
+                        url('https://images.unsplash.com/photo-1534067783941-51c9c23ecefd?auto=format&fit=crop&w=1920&q=80');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            color: #fff;
+        }
+
+        /* GLASSMORPHISM GUI */
+        .card {
+            width: 90%;
+            max-width: 420px;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 30px;
+            padding: 40px 30px;
+            text-align: center;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.3);
+        }
+
+        .search {
+            display: flex;
+            align-items: center;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 10px 20px;
+            border-radius: 30px;
+            margin-bottom: 25px;
+        }
+
+        .search input {
+            border: 0;
+            outline: 0;
+            background: transparent;
+            color: #fff;
+            padding: 5px;
+            flex: 1;
+            font-size: 18px;
+        }
+
+        .search input::placeholder { color: #eee; }
+
+        .search button {
+            border: 0;
+            background: transparent;
+            cursor: pointer;
+            font-size: 22px;
+            color: white;
+            padding-left: 10px;
+        }
+
+        /* Info Section (Hidden until search) */
+        .weather-info { display: none; animation: fadeIn 0.8s ease; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .weather-icon { font-size: 90px; margin: 15px 0; }
+        .temp { font-size: 75px; font-weight: 700; }
+        .city { font-size: 36px; font-weight: 300; margin-bottom: 30px; }
+
+        .details {
+            display: flex;
+            justify-content: space-between;
+            border-top: 1px solid rgba(255,255,255,0.3);
+            padding-top: 25px;
+        }
+
+        .col { display: flex; flex-direction: column; align-items: center; }
+        .col span { font-size: 12px; text-transform: uppercase; opacity: 0.8; }
+        .col strong { font-size: 20px; margin-top: 8px; }
+
+        #error-msg { color: #ff6b6b; display: none; margin-bottom: 15px; }
+    </style>
+</head>
+<body>
+
+    <div class="card">
+        <div class="search">
+            <input type="text" id="cityInput" placeholder="Enter city name..." autocomplete="off">
+            <button id="searchBtn">🔍</button>
+        </div>
+
+        <p id="error-msg">City not found!</p>
+        
+        <div class="weather-info" id="weatherBox">
+            <div class="weather-icon" id="mainIcon">☀️</div>
+            <h1 class="temp" id="temp">--°C</h1>
+            <h2 class="city" id="cityName">City</h2>
+            
+            <div class="details">
+                <div class="col">
+                    <span>Humidity</span>
+                    <strong id="humidity">--%</strong>
+                </div>
+                <div class="col">
+                    <span>Wind Speed</span>
+                    <strong id="wind">-- km/h</strong>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 1. YOUR API KEY
+        const apiKey = "edd8cfea887f60aa3bca0f8c02f7f31c"; 
+        const apiUrl = "https://api.openweathermap.org/data/2.5/weather?units=metric&q=";
+
+        const cityInput = document.getElementById("cityInput");
+        const searchBtn = document.getElementById("searchBtn");
+        const weatherBox = document.getElementById("weatherBox");
+        const errorMsg = document.getElementById("error-msg");
+
+        async function checkWeather(city) {
+            if (!city) return;
+
+            try {
+                const response = await fetch(`${apiUrl}${city}&appid=${apiKey}`);
+                
+                if (response.status == 404) {
+                    errorMsg.style.display = "block";
+                    weatherBox.style.display = "none";
+                } else if (response.status == 401) {
+                    alert("Error 401: Invalid API Key or still activating. Wait 30 mins.");
+                } else {
+                    const data = await response.json();
+                    errorMsg.style.display = "none";
+                    
+                    document.getElementById("cityName").innerText = data.name;
+                    document.getElementById("temp").innerText = Math.round(data.main.temp) + "°C";
+                    document.getElementById("humidity").innerText = data.main.humidity + "%";
+                    document.getElementById("wind").innerText = data.wind.speed + " km/h";
+
+                    // Update Emojis
+                    const icon = document.getElementById("mainIcon");
+                    const cond = data.weather[0].main;
+                    if (cond === "Clouds") icon.innerText = "☁️";
+                    else if (cond === "Clear") icon.innerText = "☀️";
+                    else if (cond === "Rain") icon.innerText = "🌧️";
+                    else if (cond === "Mist" || cond === "Haze") icon.innerText = "🌫️";
+                    else icon.innerText = "⛅";
+
+                    weatherBox.style.display = "block";
+                }
+            } catch (err) {
+                alert("Check your internet connection.");
+            }
+        }
+
+        // Click or Enter
+        searchBtn.addEventListener("click", () => checkWeather(cityInput.value));
+        cityInput.addEventListener("keypress", (e) => { if (e.key === "Enter") checkWeather(cityInput.value); });
+    </script>
+</body>
+</html>
